@@ -1,12 +1,6 @@
-# Virtual environment
 .venv/
-
-# Python cache
 __pycache__/
+.pytest_cache/
 *.pyc
-
-# Environment variables
 .env
-
-# VS Code settings
 .vscode/
