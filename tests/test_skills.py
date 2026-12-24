@@ -24,7 +24,7 @@ def test_whitespace_only():
 
 
 def test_unknown_skills():
-    assert clean_skills("Excel|Tableau") == {"excel", "tableau"}
+    assert clean_skills("UnknownTool|FakeSkill") == {"unknowntool", "fakeskill"}
 
 
 def test_special_characters():
