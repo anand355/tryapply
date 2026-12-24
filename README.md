@@ -1,4 +1,4 @@
-# TryApply
+# TrynApply
 
 An intelligent job market analytics and resume matching
 platform designed to help students discover technology
