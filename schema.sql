@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict nAmtUs7cjdLtEoXKid0z9ZBQH3AqhkzH087LGiYDpla7utyD1UBSMdGtAtLA4dQ
+\restrict qcfW5FdsYPu5jt8Ely22DaxY0668qHEGO4RWKCQgV2niHqfnXCrlcrBVVyULfIm
 
 -- Dumped from database version 19.0
 -- Dumped by pg_dump version 19.0
@@ -44,7 +44,8 @@ SET default_table_access_method = heap;
 CREATE TABLE public.companies (
     company_id integer NOT NULL,
     company_name text NOT NULL,
-    board_token text NOT NULL
+    board_token text NOT NULL,
+    platform text DEFAULT 'greenhouse'::text NOT NULL
 );
 
 
@@ -78,7 +79,7 @@ CREATE TABLE public.job_skills (
 
 CREATE TABLE public.jobs (
     job_id integer NOT NULL,
-    external_job_id bigint NOT NULL,
+    external_job_id text NOT NULL,
     company_id integer NOT NULL,
     title text NOT NULL,
     location text NOT NULL,
@@ -191,19 +192,19 @@ CREATE VIEW public.visible_jobs AS
 
 
 --
--- Name: companies companies_board_token_key; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.companies
-    ADD CONSTRAINT companies_board_token_key UNIQUE (board_token);
-
-
---
 -- Name: companies companies_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.companies
     ADD CONSTRAINT companies_pkey PRIMARY KEY (company_id);
+
+
+--
+-- Name: companies companies_platform_board_token_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.companies
+    ADD CONSTRAINT companies_platform_board_token_key UNIQUE (platform, board_token);
 
 
 --
@@ -282,5 +283,5 @@ ALTER TABLE ONLY public.jobs
 -- PostgreSQL database dump complete
 --
 
-\unrestrict nAmtUs7cjdLtEoXKid0z9ZBQH3AqhkzH087LGiYDpla7utyD1UBSMdGtAtLA4dQ
+\unrestrict qcfW5FdsYPu5jt8Ely22DaxY0668qHEGO4RWKCQgV2niHqfnXCrlcrBVVyULfIm
 
