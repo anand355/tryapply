@@ -1,7 +1,8 @@
 import html
 import re
 
-from time import perf_counter
+from time import perf_counter, sleep
+from job_matching import is_tech_title
 
 import requests
 from bs4 import BeautifulSoup
@@ -97,19 +98,38 @@ def is_match(job):
     ):
         return False
 
-    # Check technology-related roles
-    if not any(
-        keyword in title
-        for keyword in TECH_KEYWORDS
-    ):
-        return False
-
-    return True
+    return is_tech_title(title, TECH_KEYWORDS)
 
 
 # --------------------------------------------------
 # MULTI-PLATFORM JOB COLLECTION
 # --------------------------------------------------
+
+def fetch_with_retry(platform, board_token):
+
+    for attempt in range(3):
+
+        try:
+            return fetch_jobs(platform, board_token)
+
+        except (requests.Timeout, requests.HTTPError) as error:
+
+            if isinstance(error, requests.HTTPError):
+                if getattr(error.response, "status_code", None) not in (502, 503, 504):
+                    raise
+
+            if attempt == 2:
+                raise
+
+            delay = 2 ** attempt
+
+            print(
+                f"{platform}/{board_token}: "
+                f"retry {attempt+1}/2 in {delay}s"
+            )
+
+            sleep(delay)
+
 
 def collect_jobs(companies):
 
@@ -125,7 +145,7 @@ def collect_jobs(companies):
 
         try:
 
-            company_jobs = fetch_jobs(
+            company_jobs = fetch_with_retry(
                 platform,
                 board_token
             )

@@ -60,15 +60,21 @@ def test_bad_board_does_not_affect_other_companies(
         (2, "Second", "second", "greenhouse")
     ]
 
+    def fake_get_json(url, **kwargs):
+
+        if "/second/" in url:
+            return {"jobs": [JOB]}
+
+        assert "/first" in url, url
+
+        if isinstance(response, Timeout):
+            raise response
+
+        return response
+
     with (
-        patch.object(
-            collectors,
-            "get_json",
-            side_effect=[
-                response,
-                {"jobs": [JOB]}
-            ]
-        ),
+        patch.object(pipeline, "sleep"),
+        patch.object(collectors, "get_json", side_effect=fake_get_json),
 
         patch.object(
             pipeline,

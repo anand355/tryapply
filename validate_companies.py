@@ -1,5 +1,6 @@
 import json
 import re
+from job_matching import is_tech_title
 import sys
 
 from http.client import HTTPException
@@ -173,7 +174,7 @@ def preview(source, token, keywords):
             continue
 
         # Check technical keywords
-        if any(word.lower() in title for word in keywords):
+        if is_tech_title(title, keywords):
             matches.append(job)
 
     return len(jobs), singapore_count, matches
