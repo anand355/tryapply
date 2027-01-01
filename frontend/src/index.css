@@ -1,0 +1,407 @@
+@import "tailwindcss";
+
+/* -----------------------------------------
+   DARK THEME
+----------------------------------------- */
+
+@theme {
+  --color-canvas: #0b1020;
+  --color-panel: #141d30;
+  --color-raised: #23314a;
+  --color-line: #2a3852;
+  --color-float: #19243b;
+}
+
+:root {
+  color-scheme: dark;
+
+  font-family: Inter, "Segoe UI", Arial, sans-serif;
+
+  color: #e5ebf7;
+  background-color: #0b1020;
+
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+
+  scrollbar-color: #516183 #141d30;
+  scrollbar-width: thin;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  background-color: #0b1020;
+}
+
+#root {
+  width: 100%;
+  min-height: 100vh;
+}
+
+button,
+select,
+input[type="checkbox"] {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+input::placeholder {
+  color: #94a4be;
+  opacity: 1;
+}
+
+::selection {
+  color: white;
+  background: #5140ba;
+}
+
+:focus-visible {
+  outline: 2px solid #a5b4fc;
+  outline-offset: 3px;
+}
+
+input[type="search"]:focus-visible {
+  outline: none;
+}
+
+/* -----------------------------------------
+   SCROLLBAR
+----------------------------------------- */
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #141d30;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #394967;
+  border-radius: 20px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #6476a0;
+}
+
+/* -----------------------------------------
+   BUTTON INTERACTIONS
+----------------------------------------- */
+
+button,
+a[href] {
+  position: relative;
+
+  touch-action: manipulation;
+
+  min-height: 36px;
+
+  transition:
+    transform 140ms ease,
+    background-color 160ms ease,
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    color 160ms ease;
+}
+
+button:enabled:active,
+a[href]:active {
+  transform: scale(0.95);
+  transition-duration: 55ms;
+}
+
+/* -----------------------------------------
+   HOVER ANIMATIONS
+----------------------------------------- */
+
+@media (hover: hover) {
+
+  button:enabled:hover,
+  a[href]:hover {
+    filter: brightness(1.12);
+    box-shadow: 0 4px 14px #05081740;
+  }
+
+  button:enabled:not(:active):hover,
+  a[href]:not(:active):hover {
+    transform: translateY(-2px);
+  }
+
+  a[href]:hover svg {
+    transform: translate(3px, -3px);
+  }
+
+  .filter-tag:hover svg {
+    transform: scale(1.2);
+  }
+}
+
+a[href] svg,
+.filter-tag svg {
+  transition: transform 160ms ease;
+}
+
+/* -----------------------------------------
+   DROPDOWN ANIMATIONS
+----------------------------------------- */
+
+button[aria-expanded="true"] {
+  box-shadow: 0 0 0 3px #818cf823;
+}
+
+button[aria-expanded] svg {
+  transition: rotate 180ms ease;
+}
+
+.filter-panel {
+  transform-origin: top right;
+  animation: reveal 175ms ease-out;
+}
+
+.filter-option {
+  transition:
+    background-color 150ms ease,
+    color 150ms ease;
+}
+
+.filter-option:has(input:checked) {
+  background: #818cf821;
+  color: #c7d2fe;
+}
+
+.filter-option input:checked {
+  animation: tick 210ms ease-out;
+}
+
+.filter-tag {
+  animation: pop 155ms ease-out;
+}
+
+/* -----------------------------------------
+   JOB CARDS
+----------------------------------------- */
+
+.job-card {
+  transition:
+    transform 200ms ease,
+    border-color 200ms ease,
+    box-shadow 200ms ease;
+
+  animation: fade-in 250ms ease-out;
+}
+
+.job-card:hover {
+  transform: translateY(-3px);
+  border-color: #6366f1;
+  box-shadow: 0 8px 25px #00000030;
+}
+
+/* -----------------------------------------
+   STATISTICS CARDS
+----------------------------------------- */
+
+.stat-card {
+  transition:
+    transform 220ms ease,
+    border-color 220ms ease;
+}
+
+.stat-card:hover {
+  transform: translateY(-4px);
+  border-color: #536283;
+}
+
+.stat-card:hover svg {
+  transform: scale(1.12);
+}
+
+.stat-card svg {
+  transition: transform 200ms ease;
+}
+
+/* -----------------------------------------
+   SKILL ANALYTICS
+----------------------------------------- */
+
+.skill-bar {
+  border-radius: 6px;
+}
+
+.skill-bar[aria-pressed="true"] {
+  color: #c7d2fe;
+}
+
+.progress-fill {
+  transform-origin: left;
+  animation: fill-bar 650ms ease-out;
+}
+
+/* -----------------------------------------
+   CLICK RIPPLE EFFECT
+----------------------------------------- */
+
+[data-wave]::after {
+  content: "";
+
+  position: absolute;
+  inset: 0;
+
+  pointer-events: none;
+
+  border-radius: inherit;
+
+  background: #c7d2fe;
+  opacity: 0;
+
+  animation: ripple-a 390ms ease-out;
+}
+
+[data-wave="b"]::after {
+  animation-name: ripple-b;
+}
+
+@keyframes ripple-a {
+
+  from {
+    clip-path: circle(
+      0 at var(--wave-x) var(--wave-y)
+    );
+
+    opacity: 0.4;
+  }
+
+  to {
+    clip-path: circle(
+      145% at var(--wave-x) var(--wave-y)
+    );
+
+    opacity: 0;
+  }
+}
+
+@keyframes ripple-b {
+
+  from {
+    clip-path: circle(
+      0 at var(--wave-x) var(--wave-y)
+    );
+
+    opacity: 0.4;
+  }
+
+  to {
+    clip-path: circle(
+      145% at var(--wave-x) var(--wave-y)
+    );
+
+    opacity: 0;
+  }
+}
+
+/* -----------------------------------------
+   KEYFRAME ANIMATIONS
+----------------------------------------- */
+
+@keyframes reveal {
+
+  from {
+    transform: translateY(-5px) scale(0.98);
+    opacity: 0;
+  }
+
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+@keyframes pop {
+
+  from {
+    transform: scale(0.93);
+    opacity: 0.3;
+  }
+
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+@keyframes tick {
+
+  0% {
+    transform: scale(0.88);
+  }
+
+  55% {
+    transform: scale(1.2);
+  }
+
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes fade-in {
+
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fill-bar {
+
+  from {
+    transform: scaleX(0);
+  }
+
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* -----------------------------------------
+   MOBILE AND ACCESSIBILITY
+----------------------------------------- */
+
+@media (pointer: coarse) {
+
+  button,
+  a[href] {
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  button,
+  a[href],
+  a[href] svg,
+  .filter-tag svg,
+  .job-card,
+  .stat-card {
+    transform: none !important;
+  }
+}

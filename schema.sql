@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict qcfW5FdsYPu5jt8Ely22DaxY0668qHEGO4RWKCQgV2niHqfnXCrlcrBVVyULfIm
+\restrict 6UCpYAnLopaYQ3AfBg2OmRixpAZb0DvsmFve1S6TDFZLagzdFboNnaoRi85Yosu
 
 -- Dumped from database version 19.0
 -- Dumped by pg_dump version 19.0
@@ -89,7 +89,9 @@ CREATE TABLE public.jobs (
     last_seen timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
     is_active boolean DEFAULT true NOT NULL,
     missing_since timestamp with time zone,
-    closed_at timestamp with time zone
+    closed_at timestamp with time zone,
+    posting_text text,
+    posting_employment text
 );
 
 
@@ -283,5 +285,5 @@ ALTER TABLE ONLY public.jobs
 -- PostgreSQL database dump complete
 --
 
-\unrestrict qcfW5FdsYPu5jt8Ely22DaxY0668qHEGO4RWKCQgV2niHqfnXCrlcrBVVyULfIm
+\unrestrict 6UCpYAnLopaYQ3AfBg2OmRixpAZb0DvsmFve1S6TDFZLagzdFboNnaoRi85Yosu
 

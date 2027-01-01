@@ -46,7 +46,7 @@ def get_companies():
 # JOB MANAGEMENT
 # --------------------------------------------------
 
-def insert_job(conn, job):
+def _upsert_job(conn, job):
     with conn.cursor() as cursor:
 
         cursor.execute("""
@@ -418,3 +418,79 @@ if __name__ == "__main__":
             f"{skill}: {count} jobs "
             f"({percentage}%)"
         )
+
+def posting_text(raw):
+    from html import unescape
+    from html.parser import HTMLParser
+
+    class Reader(HTMLParser):
+
+        def __init__(self):
+            super().__init__()
+            self.parts = []
+            self.skip = False
+
+        def handle_starttag(self, tag, attrs):
+
+            if tag in ("script", "style"):
+                self.skip = True
+
+            if tag == "li":
+                self.parts.append("\n- ")
+
+            elif tag in "p div br section h1 h2 h3 h4 h5 h6 tr".split():
+                self.parts.append("\n")
+
+        def handle_endtag(self, tag):
+
+            if tag in ("script", "style"):
+                self.skip = False
+
+            if tag in "p div li section h1 h2 h3 h4 h5 h6 tr".split():
+                self.parts.append("\n")
+
+        def handle_data(self, text):
+            if not self.skip:
+                self.parts.append(text)
+
+    parser = Reader()
+
+    parser.feed(
+        unescape(raw or "").replace("\x00", "")
+    )
+
+    parser.close()
+
+    lines = (
+        " ".join(s.split())
+        for s in "".join(parser.parts).splitlines()
+    )
+
+    return "\n".join(filter(None, lines)) or None
+
+
+def insert_job(conn, job):
+
+    job_id, is_new = _upsert_job(conn, job)
+
+    text = posting_text(job.get("content"))
+
+    kind = (
+        job.get("employment") or ""
+    ).strip() or None
+
+    if text or kind:
+
+        conn.execute("""
+            UPDATE jobs
+            SET
+                posting_text = COALESCE(
+                    %s, posting_text
+                ),
+                posting_employment = COALESCE(
+                    %s, posting_employment
+                )
+            WHERE job_id = %s
+        """, (text, kind, job_id))
+
+    return job_id, is_new

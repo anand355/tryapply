@@ -1,12 +1,12 @@
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 
 import psycopg
 
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import JSONResponse
 from psycopg.rows import dict_row
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from database import get_connection
 
@@ -17,7 +17,7 @@ from database import get_connection
 
 app = FastAPI(
     title="TrynApply API",
-    version="0.3.0"
+    version="0.4.0"
 )
 
 
@@ -26,7 +26,6 @@ app = FastAPI(
 # --------------------------------------------------
 
 class Job(BaseModel):
-
     job_id: int
     company: str
     platform: str
@@ -38,7 +37,6 @@ class Job(BaseModel):
 
 
 class Company(BaseModel):
-
     company_id: int
     company: str
     platform: str
@@ -46,14 +44,12 @@ class Company(BaseModel):
 
 
 class SkillCount(BaseModel):
-
     skill: str
     job_count: int
     percentage: float
 
 
 class SkillAnalytics(BaseModel):
-
     active_jobs: int
     jobs_with_skills: int
     jobs_without_skills: int
@@ -61,7 +57,6 @@ class SkillAnalytics(BaseModel):
 
 
 class PipelineRun(BaseModel):
-
     run_id: int
     status: str
     started_at: datetime
@@ -75,7 +70,7 @@ class PipelineRun(BaseModel):
 
 
 # --------------------------------------------------
-# REUSABLE DATABASE QUERY FUNCTION
+# DATABASE QUERY FUNCTION
 # --------------------------------------------------
 
 def query_all(sql, params=()):
@@ -107,7 +102,6 @@ JOB_QUERY = """
 
         ARRAY(
             SELECT s.skill_name
-
             FROM job_skills js
 
             JOIN skills s
@@ -126,10 +120,6 @@ JOB_QUERY = """
 """
 
 
-# --------------------------------------------------
-# ALLOWED SORTING OPTIONS
-# --------------------------------------------------
-
 SORT_OPTIONS = {
     "id_desc": "v.job_id DESC",
     "id_asc": "v.job_id ASC",
@@ -139,7 +129,37 @@ SORT_OPTIONS = {
 
 
 # --------------------------------------------------
-# DATABASE ERROR HANDLING
+# FILTER HELPERS
+# --------------------------------------------------
+
+CompanyName = Annotated[str, Field(max_length=100)]
+SkillName = Annotated[str, Field(max_length=80)]
+
+
+def selections(values: list[str] | None) -> list[str]:
+
+    unique = {}
+
+    for value in values or []:
+
+        value = value.strip()
+
+        if value:
+            unique.setdefault(value.lower(), value)
+
+    return list(unique.values())
+
+
+def placeholders(values):
+
+    return ", ".join(
+        "LOWER(%s)"
+        for _ in values
+    )
+
+
+# --------------------------------------------------
+# ERROR HANDLING
 # --------------------------------------------------
 
 @app.exception_handler(psycopg.OperationalError)
@@ -147,9 +167,7 @@ def database_unavailable(request, exc):
 
     return JSONResponse(
         status_code=503,
-        content={
-            "detail": "Database unavailable"
-        }
+        content={"detail": "Database unavailable"}
     )
 
 
@@ -169,14 +187,24 @@ def health():
 
 
 # --------------------------------------------------
-# JOB SEARCH, FILTERING AND PAGINATION
+# JOB SEARCH AND MULTIPLE FILTERS
 # --------------------------------------------------
 
 @app.get("/jobs")
 def list_jobs(
     search: str = Query("", max_length=150),
-    company: str = Query("", max_length=100),
-    skill: str = Query("", max_length=80),
+
+    company: list[CompanyName] | None = Query(
+        None,
+        max_length=100
+    ),
+
+    skill: list[SkillName] | None = Query(
+        None,
+        max_length=100
+    ),
+
+    skill_mode: Literal["any", "all"] = "any",
 
     sort: Literal[
         "id_desc",
@@ -194,8 +222,9 @@ def list_jobs(
     params = []
 
     search = search.strip()
-    company = company.strip()
-    skill = skill.strip()
+
+    companies = selections(company)
+    skills = selections(skill)
 
     # Keyword search
     if search:
@@ -218,46 +247,66 @@ def list_jobs(
 
         params.extend([search, search])
 
-    # Company filtering
-    if company:
+    # Multiple company selection
+    if companies:
 
-        conditions.append("""
-            LOWER(c.company_name) = LOWER(%s)
-        """)
+        conditions.append(
+            f"LOWER(c.company_name) IN "
+            f"({placeholders(companies)})"
+        )
 
-        params.append(company)
+        params.extend(companies)
 
-    # Skill filtering
-    if skill:
+    # Multiple skill selection
+    if skills:
 
-        conditions.append("""
-            EXISTS (
-                SELECT 1
+        matched = f"""
+            FROM job_skills js
 
-                FROM job_skills js
+            JOIN skills s
+                ON s.skill_id = js.skill_id
 
-                JOIN skills s
-                    ON s.skill_id = js.skill_id
+            WHERE js.job_id = v.job_id
 
-                WHERE js.job_id = v.job_id
-
-                AND LOWER(s.skill_name) = LOWER(%s)
+            AND LOWER(s.skill_name) IN (
+                {placeholders(skills)}
             )
-        """)
+        """
 
-        params.append(skill)
+        params.extend(skills)
 
-    # Build final query
+        # Require every selected skill
+        if skill_mode == "all" and len(skills) > 1:
+
+            conditions.append(
+                f"""
+                (
+                    SELECT COUNT(
+                        DISTINCT LOWER(s.skill_name)
+                    )
+                    {matched}
+                ) = %s
+                """
+            )
+
+            params.append(len(skills))
+
+        # Require at least one selected skill
+        else:
+
+            conditions.append(
+                f"EXISTS (SELECT 1 {matched})"
+            )
+
+    # Build final SQL query
     query = JOB_QUERY
 
     if conditions:
 
         query += " WHERE " + " AND ".join(conditions)
 
-    # Sorting
     query += " ORDER BY " + SORT_OPTIONS[sort]
 
-    # Pagination
     query += " LIMIT %s OFFSET %s"
 
     params.extend([limit, offset])
@@ -266,7 +315,7 @@ def list_jobs(
 
 
 # --------------------------------------------------
-# RETRIEVE INDIVIDUAL JOB
+# INDIVIDUAL JOB
 # --------------------------------------------------
 
 @app.get("/jobs/{job_id}")
@@ -288,7 +337,7 @@ def get_job(job_id: int) -> Job:
 
 
 # --------------------------------------------------
-# RETRIEVE COMPANIES
+# COMPANIES
 # --------------------------------------------------
 
 @app.get("/companies")
@@ -319,7 +368,7 @@ def list_companies() -> list[Company]:
 
 
 # --------------------------------------------------
-# RETRIEVE AVAILABLE SKILLS
+# SKILLS
 # --------------------------------------------------
 
 @app.get("/skills")
@@ -351,16 +400,11 @@ def list_skills() -> list[str]:
 
 
 # --------------------------------------------------
-# SKILL DEMAND ANALYTICS
+# SKILL ANALYTICS
 # --------------------------------------------------
 
 @app.get("/analytics/skills")
 def skill_analytics() -> SkillAnalytics:
-
-    """
-    Percentages use active jobs with at least
-    one detected skill.
-    """
 
     rows = query_all("""
         WITH active AS (
@@ -421,7 +465,6 @@ def skill_analytics() -> SkillAnalytics:
     """)
 
     total = rows[0]["total"]
-
     tagged = rows[0]["tagged"]
 
     return SkillAnalytics(
@@ -453,7 +496,7 @@ def skill_analytics() -> SkillAnalytics:
 
 
 # --------------------------------------------------
-# PIPELINE EXECUTION HISTORY
+# PIPELINE HISTORY
 # --------------------------------------------------
 
 @app.get("/pipeline/runs")
@@ -485,3 +528,26 @@ def list_runs(
         limit,
         offset
     ))
+
+@app.get("/jobs/{job_id}/details")
+def job_details(job_id: int):
+
+    rows = query_all("""
+        SELECT
+            j.posting_text AS description,
+            j.posting_employment AS employment,
+            v.status,
+            v.url
+        FROM visible_jobs v
+        JOIN jobs j
+            ON j.job_id = v.job_id
+        WHERE v.job_id = %s
+    """, (job_id,))
+
+    if not rows:
+        raise HTTPException(
+            status_code=404,
+            detail="Job not found"
+        )
+
+    return rows[0]
