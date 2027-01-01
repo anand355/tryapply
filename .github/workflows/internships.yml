@@ -1,0 +1,47 @@
+name: Refresh internships
+on:
+  workflow_dispatch:
+    inputs:
+      initialise:
+        description: Initialise a new empty Neon database using schema.sql and seed.sql
+        type: boolean
+        default: false
+  schedule:
+    - cron: "17 23 * * *" # 07:17 in Singapore the next day
+
+permissions:
+  contents: read
+concurrency:
+  group: trynapply-collection
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - name: Check Neon and collect internships
+        env:
+          TRYNAPPLY_DATABASE_URL: ${{ secrets.TRYNAPPLY_DATABASE_URL }}
+          INITIALISE: ${{ inputs.initialise }}
+        run: |
+          set -eu
+          if [ -z "$TRYNAPPLY_DATABASE_URL" ]; then
+            echo "::error::Set the TRYNAPPLY_DATABASE_URL repository secret first."
+            exit 1
+          fi
+          if [ "$INITIALISE" = "true" ]; then
+            python neon_setup.py --init
+          else
+            python neon_setup.py
+          fi
+          python fetch_jobs.py

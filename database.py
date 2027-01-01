@@ -12,6 +12,20 @@ load_dotenv()
 # --------------------------------------------------
 
 def get_connection():
+
+    # Cloud settings are isolated from local PostgreSQL configuration.
+    from os import environ as _env
+    _url = _env.get("TRYNAPPLY_DATABASE_URL")
+    if _url:
+        from psycopg import connect as _connect
+        _db = _connect(_url, sslmode="require", connect_timeout=12, prepare_threshold=None)
+        if _env.get("VERCEL") == "1":
+            _db.read_only = True
+        return _db
+    if _env.get("VERCEL") == "1":
+        from psycopg import OperationalError as _missing
+        raise _missing("TRYNAPPLY_DATABASE_URL missing")
+
     return psycopg.connect(
         host=os.getenv("DB_HOST"),
         port=os.getenv("DB_PORT"),
