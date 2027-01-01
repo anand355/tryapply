@@ -1,3 +1,5 @@
+import { usePrepRoute } from "./usePrepRoute"
+import { Jobmaxxing, PageNav, PrepareLink } from "./Jobmaxxing"
 import { Bookmark as SaveIcon } from "lucide-react"
 import type { ReactNode } from "react"
 import type { MouseEvent as ReactMouseEvent } from "react"
@@ -582,6 +584,7 @@ function CheckboxFilter({
 // --------------------------------------------------
 
 export default function App() {
+  const prepRoute = usePrepRoute()
   const [saved, setSaved] = useState<number[]>(readSaved)
 
   const [showSaved, setShowSaved] = useState(false)
@@ -971,7 +974,16 @@ export default function App() {
 
       {/* MAIN CONTENT */}
 
-      <main className="mx-auto max-w-7xl px-5 py-10 lg:px-8">
+      <PageNav preparing={prepRoute !== null} />
+      {prepRoute ? (
+        <Jobmaxxing
+          id={prepRoute.id}
+          stage={prepRoute.stage}
+          catalog={skillsRequest.data ?? []}
+          revision={revision}
+        />
+      ) : (
+        <main className="mx-auto max-w-7xl px-5 py-10 lg:px-8">
 
         <h2 className="text-3xl font-bold tracking-tight text-slate-50 sm:text-4xl">
 
@@ -984,6 +996,8 @@ export default function App() {
           Explore technology internships across Singapore.
 
         </p>
+
+
 
 
         {/* STATISTICS CARDS */}
@@ -1211,7 +1225,7 @@ export default function App() {
             aria-busy={jobsRequest.loading}
           >
 
-            
+
   <div className="mb-4 flex flex-wrap items-center gap-2">
 
     <button
@@ -1533,7 +1547,7 @@ export default function App() {
 
                   </div>
 
-                
+
     <SaveButton
       active={saved.includes(job.job_id)}
       title={job.title}
@@ -1541,7 +1555,7 @@ export default function App() {
     />
 
     </JobCard>
-    
+
 
               ))}
 
@@ -1607,7 +1621,7 @@ export default function App() {
 
             </div>
 
-          
+
     </>
   )}
 </section>
@@ -1723,6 +1737,7 @@ export default function App() {
         </div>
 
       </main>
+      )}
 
 
       {/* FOOTER */}
@@ -1770,6 +1785,7 @@ function JobCard({
       >
 
         {children}
+        <PrepareLink id={job.job_id} />
 
         <button
           type="button"
@@ -1934,6 +1950,8 @@ function PostingDialog({
             ))}
 
           </div>
+
+          <PrepareLink id={job.job_id} />
 
           <h3 className="mb-3 mt-6 font-bold">
             Job description
